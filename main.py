@@ -1296,3 +1296,9 @@ ALTER TABLE public.arquivos ENABLE ROW LEVEL SECURITY;"""
 
 from anamnese_router import router_anamnese
 app.include_router(router_anamnese)
+
+try:
+    from dental_ia_router import router_dental
+    app.include_router(router_dental)
+except Exception as _e:
+    print("dental_ia_router nao carregado:", _e)
