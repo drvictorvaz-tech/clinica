@@ -94,14 +94,21 @@ def simular(p: SimIn, request: Request):
         raise HTTPException(400, "Link de simulacao invalido.")
     if not ok:
         raise HTTPException(409, "Sua simulacao gratuita ja foi usada ou o limite diario foi atingido.")
-    try:
-        cli = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
-        resp = cli.messages.create(
-            model=MODELO, max_tokens=1600, system=SISTEMA,
-            messages=[{"role": "user", "content": f"CASO FICTICIO DIGITADO PELO DENTISTA:\n{caso}"}],
-        )
-        texto = resp.content[0].text
-    except Exception:
+    texto = None
+    ultimo_erro = None
+    for modelo in (MODELO, "claude-sonnet-4-6"):
+        try:
+            cli = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
+            resp = cli.messages.create(
+                model=modelo, max_tokens=1600, system=SISTEMA,
+                messages=[{"role": "user", "content": f"CASO FICTICIO DIGITADO PELO DENTISTA:\n{caso}"}],
+            )
+            texto = resp.content[0].text
+            break
+        except Exception as e:
+            ultimo_erro = e
+            print(f"[dental] falha no modelo {modelo}: {type(e).__name__}: {str(e)[:300]}")
+    if texto is None:
         try:
             db.rpc("dental_simulacao_liberar", {"p_token": p.token}).execute()
         except Exception:
