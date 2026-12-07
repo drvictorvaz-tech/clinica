@@ -1302,3 +1302,9 @@ try:
     app.include_router(router_dental)
 except Exception as _e:
     print("dental_ia_router nao carregado:", _e)
+
+try:
+    from piloto_router import router_piloto
+    app.include_router(router_piloto)
+except Exception as _e:
+    print("piloto_router nao carregado:", _e)
