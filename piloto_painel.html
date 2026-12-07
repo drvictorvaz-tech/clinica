@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dental IA Pro — Painel do dentista</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#14202b;--mut:#5b6b78;--line:#e3e8ee;--pri:#0f6e63;--acc:#e8f4f1;--warn:#fff7e6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f161c;--card:#17212a;--ink:#eaf0f4;--mut:#9fb0bd;--line:#26333e;--pri:#35b5a3;--acc:#14292a;--warn:#2b2412}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+.w{max-width:820px;margin:0 auto;padding:20px}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:18px;margin:22px 0 8px;color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:14px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer}
+.tag{font-size:12px;background:var(--acc);color:var(--pri);padding:3px 10px;border-radius:99px;font-weight:700}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:600;cursor:pointer}
+.link{word-break:break-all;background:var(--acc);padding:10px;border-radius:10px;font-size:14px}
+pre{white-space:pre-wrap;font-family:inherit;margin:0}.qa{margin-bottom:10px}.qa b{display:block}.qa span{color:var(--mut)}
+.aviso{background:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+@media print{.noprint{display:none}}
+</style></head><body><div class="w">
+<div id="app"><p class="mut">Carregando...</p></div></div>
+<script>
+const API='https://clinica-production-22e0.up.railway.app';
+const T=new URLSearchParams(location.search).get('t')||'';
+const app=document.getElementById('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=d=>new Date(d).toLocaleString('pt-BR');
+function lista(){
+  fetch(API+'/piloto/painel/'+encodeURIComponent(T)).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+    const base=location.origin+location.pathname.replace('piloto_painel.html','piloto_anamnese.html')+'?d='+encodeURIComponent(d.slug);
+    let h='<h1>Dental IA Pro</h1><p class="mut">Painel de '+esc(d.dentista)+'</p>';
+    h+='<div class="card noprint"><b>Link da anamnese para os seus pacientes</b><div class="link" id="lk">'+esc(base)+'</div><p style="margin:10px 0 0"><button class="btn" onclick="copiar()">Copiar link</button></p></div>';
+    h+='<h2>Anamneses recebidas ('+d.anamneses.length+')</h2>';
+    if(!d.anamneses.length) h+='<p class="mut">Nenhuma ainda. Envie o link acima para um paciente.</p>';
+    d.anamneses.forEach(a=>{h+='<div class="card"><div class="row" onclick="ver(\''+a.id+'\')"><div><b>'+esc(a.paciente)+'</b><div class="mut">'+fmt(a.criado_em)+(a.contato?' · '+esc(a.contato):'')+'</div></div><span class="tag">'+(a.tem_relatorio?'Relatório pronto':'Sem relatório')+'</span></div></div>';});
+    app.innerHTML=h;
+  }).catch(()=>{app.innerHTML='<h1>Link inválido</h1><p class="mut">Peça um novo link de acesso.</p>';});
+}
+function copiar(){navigator.clipboard.writeText(document.getElementById('lk').textContent).then(()=>alert('Link copiado!'));}
+function ver(id){
+  fetch(API+'/piloto/painel/'+encodeURIComponent(T)+'/'+id).then(r=>r.json()).then(a=>{
+    let h='<p class="noprint"><button class="btn" onclick="lista()">← Voltar</button> <button class="btn" onclick="window.print()">Imprimir</button></p>';
+    h+='<h1>'+esc(a.paciente)+'</h1><p class="mut">'+fmt(a.criado_em)+(a.contato?' · '+esc(a.contato):'')+'</p>';
+    h+='<h2>Relatório da IA</h2><div class="card"><pre>'+esc(a.relatorio||'Relatório indisponível.')+'</pre></div>';
+    h+='<div class="aviso">Apoio ao raciocínio clínico. As hipóteses são para a sua revisão; a decisão é do dentista.</div>';
+    h+='<h2>Perguntas e respostas</h2><div class="card">';
+    ((a.respostas&&a.respostas.itens)||[]).forEach(i=>{h+='<div class="qa"><b>'+esc(i.p)+'</b><span>→ '+esc(i.r)+'</span></div>';});
+    h+='</div>';
+    app.innerHTML=h;window.scrollTo(0,0);
+  });
+}
+lista();
+</script></body></html>
