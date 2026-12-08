@@ -1308,3 +1308,9 @@ try:
     app.include_router(router_piloto)
 except Exception as _e:
     print("piloto_router nao carregado:", _e)
+
+try:
+    from asaas_router import router_asaas
+    app.include_router(router_asaas)
+except Exception as _e:
+    print("[asaas] router nao carregado:", _e)
